@@ -12,7 +12,7 @@ for (const [name, dn] of [["ESM", esm], ["CommonJS", cjs]]) {
   deepStrictEqual(dn.from("1.23"), [123n, 2]);
   deepStrictEqual(dn.add("1.23", "4.56"), [579n, 2]);
   deepStrictEqual(dn.multiply("1.49", "1.49", 0), [2n, 0]);
-  deepStrictEqual(dn.divide([2999n, 3], [2000n, 3], 0), [2n, 0]);
+  deepStrictEqual(dn.divide([2999n, 3], [2000n, 3], 0), [1n, 0]);
   strictEqual(dn.format([123456n, 2], { locale: "en-US" }), "1,234.56");
   strictEqual(dn.format([123456n, 2], { locale: "ar-EG" }), "١٬٢٣٤٫٥٦");
   deepStrictEqual(dn.toParts([-199n, 2], 0), [2n, null]);

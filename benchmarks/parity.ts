@@ -31,7 +31,7 @@ function next() {
   return seed;
 }
 const pairs: Array<[Numberish, Numberish]> = [
-  [[2999n, 3], [2000n, 3]], // Division must still round twice, giving 2 at zero decimals.
+  [[2999n, 3], [2000n, 3]], // Just below the half-integer boundary.
   [[15n, 1], [-15n, 1]],
   [[1n, 0], [0n, 18]],
   ["-0.00000000001", "1.235"],
@@ -68,7 +68,32 @@ for (let profile = 0; profile < 5; profile++) {
     }
   }
 }
+// Independent reference: keep the exact numerator and denominator, then use
+// the signed remainder to decide whether to move away from truncation.
+function referenceDivide(
+  a: Dnum,
+  b: Dnum,
+  decimals: number,
+  rounding: Rounding,
+): Dnum {
+  const num = a[0] * 10n ** BigInt(b[1] + decimals);
+  const den = b[0] * 10n ** BigInt(a[1]);
+  const quotient = num / den;
+  const remainder = num % den;
+  const direction = (num < 0n) === (den < 0n) ? 1n : -1n;
+  const magnitude = (n: bigint) => n < 0n ? -n : n;
+  const increment = rounding === "ROUND_HALF"
+    ? 2n * magnitude(remainder) >= magnitude(den)
+    : (rounding === "ROUND_UP") === (direction > 0n);
+  return [
+    remainder !== 0n && increment ? quotient + direction : quotient,
+    decimals,
+  ];
+}
+
 for (const [a, b] of pairs) {
+  const left = baseline.from(a);
+  const right = baseline.from(b);
   for (
     const method of [
       "compare",
@@ -86,16 +111,22 @@ for (const [a, b] of pairs) {
       check(method, (dn) => dn[method](a, b, decimals));
     }
     for (const rounding of modes) {
-      for (const method of ["multiply", "divide"] as const) {
-        check(method, (dn) => {
-          const options = { decimals, rounding };
-          return { value: dn[method](a, b, options), options };
-        });
-      }
-      const tuple = baseline.from(a);
+      check("multiply", (dn) => {
+        const options = { decimals, rounding };
+        return { value: dn.multiply(a, b, options), options };
+      });
+      const scale = decimals
+        ?? (Array.isArray(a) ? left[1] : Math.max(left[1], right[1]));
+      check(
+        "divide",
+        (dn) => dn.divide(a, b, { decimals, rounding }),
+        right[0] === 0n
+          ? undefined
+          : { result: referenceDivide(left, right, scale, rounding) },
+      );
       check(
         "setDecimals",
-        (dn) => dn.setDecimals(tuple, decimals ?? tuple[1], { rounding }),
+        (dn) => dn.setDecimals(left, decimals ?? left[1], { rounding }),
       );
       check("round", (dn) => dn.round(a, { decimals, rounding }));
     }

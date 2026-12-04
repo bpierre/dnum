@@ -54,8 +54,9 @@ bun run lint
 package build. Use `bun run test:unit` for unit tests alone; `test:parity` and
 `test:parity:node` remain available separately.
 
-The parity runner checks over 42,000 outcomes against the original code in each
-runtime. Its 500 generated pairs cover all 100 scale combinations, including
+The parity runner checks over 42,000 outcomes in each runtime. Division uses an
+exact quotient-and-remainder reference. Other cases compare to the original
+code or to explicit expectations for corrected behavior. Its 500 generated pairs cover all 100 scale combinations, including
 equal precision, with small, arbitrary-digit large, rounding-boundary, zero, and
 trailing-zero coefficients. It covers all rounding modes, default/explicit
 precision, mixed input types, errors, unusual scale values, option mutation,

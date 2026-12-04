@@ -78,18 +78,15 @@ export function divide(
   assertDecimals(decimals);
   if (right[0] === 0n) throw new Error("dnum: division by zero");
 
-  const common = Math.max(left[1], right[1], decimals);
-  // Cancel the denominator's normalization factor before dividing. Keep both
-  // rounding steps: changing to a single division would change some results.
-  const dividend = left[0] * powerOfTen(common + right[1] - left[1]);
-  return setDecimals(
-    [
-      divideAndRound(dividend, right[0], options.rounding),
-      left[1] === common ? left[1] : common,
-    ],
-    decimals,
-    { rounding: options.rounding },
-  );
+  // Scale the exact ratio to the requested precision before rounding once.
+  const shift = (right[1] - left[1]) + decimals;
+  const numerator = shift > 0 ? left[0] * powerOfTen(shift) : left[0];
+  const denominator = shift < 0 ? right[0] * powerOfTen(-shift) : right[0];
+  // Preserve the left tuple's signed zero when all three scales are zero.
+  const scale = decimals === 0 && left[1] === 0 && right[1] === 0
+    ? left[1]
+    : decimals;
+  return [divideAndRound(numerator, denominator, options.rounding), scale];
 }
 
 export function remainder(

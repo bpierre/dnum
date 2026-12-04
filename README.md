@@ -268,7 +268,7 @@ let tokenPriceUsd = dnum.multiply(tokenPriceEth, ethPriceUsd, 2); // 570 USD
 
 ### `divide(value1, value2, optionsOrDecimals)`
 
-Divide a value by another one, regardless of their decimals. `options.decimals` correspond to the decimals desired in the result.
+Divide a value by another one, regardless of their decimals. The exact quotient is rounded once at the requested output scale. For example, `divide([2999n, 3], [2000n, 3], 0)` returns `[1n, 0]` because the quotient is 1.4995. Version 2.18.1 rounded this example twice and returned `[2n, 0]`.
 
 | Name                          | Description                                                                                                         | Type        |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------- | ----------- |

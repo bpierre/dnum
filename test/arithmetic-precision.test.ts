@@ -7,11 +7,11 @@ describe("arithmetic precision", () => {
     expect(multiply([-149n, 2], [149n, 2], 0)).toEqual([-2n, 0]);
   });
 
-  it("keeps division's two-stage rounding when reducing output precision", () => {
+  it("rounds the exact quotient once at the output precision", () => {
     const divisor = [2000n, 3] as const;
     for (
       const [rounding, positive, negative] of [
-        ["ROUND_HALF", 2n, -2n],
+        ["ROUND_HALF", 1n, -1n],
         ["ROUND_UP", 2n, -1n],
         ["ROUND_DOWN", 1n, -2n],
       ] as const
@@ -24,6 +24,23 @@ describe("arithmetic precision", () => {
         negative,
         0,
       ]);
+    }
+  });
+
+  it("gives equivalent tuples the same result around half-integer boundaries", () => {
+    for (const sign of [-1n, 1n]) {
+      for (
+        const [value, expected] of [[2999n, 1n], [3000n, 2n], [
+          3001n,
+          2n,
+        ]] as const
+      ) {
+        for (const scale of [3, 4, 18]) {
+          const factor = 10n ** BigInt(scale - 3);
+          expect(divide([value * factor, scale], [sign * 2000n, 3], 0))
+            .toEqual([sign * expected, 0]);
+        }
+      }
     }
   });
 
