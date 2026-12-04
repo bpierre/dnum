@@ -7,7 +7,6 @@ import type {
   Value,
 } from "./types";
 
-import fromExponential from "from-exponential";
 import {
   abs,
   ceilToPower,
@@ -27,11 +26,35 @@ export function isDnum(value: unknown): value is Dnum {
   );
 }
 
-// Matches:
-//  - whole numbers (123)
-//  - decimal numbers (1.23, .23)
-//  - negative numbers (-123, -1.23, -.23)
-const NUM_RE = /^-?(?:[0-9]+|(?:[0-9]*(?:\.[0-9]+)))$/;
+const NUM_RE = /^-?(?:[0-9]+|[0-9]*\.[0-9]+)$/;
+const SCIENTIFIC_RE = /^(-?)([0-9]+(?:\.[0-9]*)?|\.[0-9]+)[eE]([+-]?[0-9]+)$/;
+const MAX_EXPONENT = 1_000_000;
+
+function fromScientific(value: string, decimals: number | true): Dnum {
+  const match = SCIENTIFIC_RE.exec(value);
+  if (!match) throw new Error(`dnum: incorrect number (${value})`);
+
+  const [, sign, mantissa, exponentText] = match;
+  const exponent = Number(exponentText);
+  if (Math.abs(exponent) > MAX_EXPONENT) {
+    throw new RangeError(`dnum: exponent magnitude exceeds ${MAX_EXPONENT}`);
+  }
+  const point = mantissa.indexOf(".");
+  const fractionLength = point < 0 ? 0 : mantissa.length - point - 1;
+  const digits = mantissa.replace(".", "");
+  let end = digits.length;
+  while (end > 0 && digits[end - 1] === "0") end--;
+  if (end === 0) return [0n, decimals === true ? 0 : decimals];
+
+  // Dropping trailing zeros reduces the coefficient and scale together.
+  const scale = fractionLength - exponent - (digits.length - end);
+  const target = decimals === true ? Math.max(0, scale) : decimals;
+  const shift = target - scale;
+  const kept = shift < 0 ? Math.max(0, end + shift) : end;
+  const coefficient = BigInt(digits.slice(0, kept));
+  const result = shift > 0 ? coefficient * powerOfTen(shift) : coefficient;
+  return [sign ? -result : result, target];
+}
 
 // Based on ethers parseFixed():
 // https://github.com/ethers-io/ethers.js/blob/8b62aeff9cce44cbd16ff41f8fc01ebb101f8265/packages/bignumber/src.ts/fixednumber.ts#L70
@@ -43,15 +66,11 @@ export function from(
     return setDecimals(value, decimals === true ? value[1] : decimals);
   }
 
-  value = String(value);
+  return fromScalar(String(value), decimals);
+}
 
-  if (value.includes("e")) {
-    value = fromExponential(value);
-  }
-
-  if (!value.match(NUM_RE)) {
-    throw new Error(`dnum: incorrect number (${value})`);
-  }
+function fromScalar(value: string, decimals: number | true): Dnum {
+  if (!NUM_RE.test(value)) return fromScientific(value, decimals);
 
   const negative = value.startsWith("-");
   if (negative) {

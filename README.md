@@ -200,6 +200,8 @@ Zero is formatted as `"0"` by default. With `trailingZeros: true`, it uses `digi
 
 Parse a value and convert it into a `Dnum`. The passed value can be a string, a number, a bigint, or even a `Dnum` − which can be useful to change its decimals.
 
+Strings accept decimal and scientific notation, including `"1e0"`, `"1E2"`, and `"-.5e-3"`. The exponent must be an integer between −1,000,000 and 1,000,000 inclusive. An out-of-range exponent throws a `RangeError` before expansion.
+
 | Name                  | Description                                      | Type             |
 | --------------------- | ------------------------------------------------ | ---------------- |
 | `valueToParse`        | Value to convert into a `Dnum`                   | `Numberish`      |

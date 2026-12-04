@@ -4,13 +4,11 @@
   "workspaces": {
     "": {
       "name": "dnum",
-      "dependencies": {
-        "from-exponential": "^1.1.1",
-      },
       "devDependencies": {
         "@types/bun": "^1.4.2",
         "bunup": "^0.16.32",
         "dprint": "^0.61.1",
+        "from-exponential": "^1.1.1",
         "oxlint": "^1.87.0",
         "oxlint-tsgolint": "^7.0.2003",
         "typescript": "^7.0.2",
