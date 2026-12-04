@@ -4,7 +4,7 @@
   "type": "module",
   "license": "MIT",
   "author": "Pierre Bertet <hi@bpier.re>",
-  "description": "Small library for big decimal numbers.",
+  "description": "Format and calculate with [bigint, decimals] values in TypeScript. Zero runtime dependencies.",
   "keywords": [
     "typescript",
     "decimal-number",
