@@ -1,6 +1,6 @@
 import type { Dnum, Rounding } from "./types";
 
-import { toParts } from "./dnum";
+import { assertDnum, toParts } from "./dnum";
 import { abs, divideAndRound, powerOfTen } from "./utils";
 
 type SignDisplay = "auto" | "always" | "exceptZero" | "negative" | "never";
@@ -138,6 +138,7 @@ function toSignificantParts(
     decimalsRounding?: Rounding;
   },
 ): ReturnType<typeof toParts> {
+  assertDnum(dnum);
   const decimals = dnum[1];
   let value = abs(dnum[0]);
 

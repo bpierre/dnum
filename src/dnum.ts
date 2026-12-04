@@ -17,13 +17,31 @@ import {
   splitNumber,
 } from "./utils";
 
+function isValidDecimals(decimals: number) {
+  return Number.isSafeInteger(decimals) && decimals >= 0;
+}
+
+export function assertDecimals(decimals: number): void {
+  if (!isValidDecimals(decimals)) {
+    throw new RangeError("dnum: decimals must be a nonnegative safe integer");
+  }
+}
+
 export function isDnum(value: unknown): value is Dnum {
   return (
     Array.isArray(value)
     && value.length === 2
     && typeof value[0] === "bigint"
-    && typeof value[1] === "number"
+    && isValidDecimals(value[1])
   );
+}
+
+export function assertDnum(value: unknown): asserts value is Dnum {
+  if (!isDnum(value)) {
+    throw new TypeError(
+      "dnum: expected a [bigint, nonnegative safe integer] tuple",
+    );
+  }
 }
 
 const NUM_RE = /^-?(?:[0-9]+|[0-9]*\.[0-9]+)$/;
@@ -62,14 +80,17 @@ export function from(
   value: Numberish,
   decimals: number | true = true,
 ): Dnum {
-  if (isDnum(value)) {
-    return setDecimals(value, decimals === true ? value[1] : decimals);
+  if (Array.isArray(value)) {
+    assertDnum(value);
+    return decimals === true || decimals === value[1]
+      ? value
+      : setDecimals(value, decimals);
   }
-
   return fromScalar(String(value), decimals);
 }
 
 function fromScalar(value: string, decimals: number | true): Dnum {
+  if (decimals !== true) assertDecimals(decimals);
   if (!NUM_RE.test(value)) return fromScientific(value, decimals);
 
   const negative = value.startsWith("-");
@@ -125,13 +146,9 @@ export function setDecimals(
 ): Dnum {
   options.rounding ??= "ROUND_HALF";
 
-  if (value[1] === decimals) {
-    return value;
-  }
-
-  if (value[1] < 0 || decimals < 0) {
-    throw new Error("dnum: decimals cannot be negative");
-  }
+  assertDnum(value);
+  if (value[1] === decimals) return value;
+  assertDecimals(decimals);
 
   const decimalsDiff = decimals - value[1];
   return [
@@ -141,18 +158,29 @@ export function setDecimals(
 }
 
 export function equalizeDecimals(nums: Dnum[], decimals?: number): Dnum[] {
+  if (decimals !== undefined) assertDecimals(decimals);
   const decimals_ = decimals
     ?? Math.max(...nums.map(([, decimals]) => decimals), 0);
   return nums.map((num) => setDecimals(num, decimals_));
 }
 
-export function toJSON([value, decimals]: Dnum): string {
-  return JSON.stringify([String(value), decimals]);
+export function toJSON(value: Dnum): string {
+  assertDnum(value);
+  return JSON.stringify([String(value[0]), value[1]]);
 }
 
 export function fromJSON(jsonValue: string): Dnum {
-  const [value, decimals] = JSON.parse(jsonValue);
-  return [BigInt(value), decimals];
+  const tuple: unknown = JSON.parse(jsonValue);
+  if (
+    !Array.isArray(tuple) || tuple.length !== 2
+    || typeof tuple[0] !== "string" || !/^-?[0-9]+$/.test(tuple[0])
+  ) {
+    throw new TypeError(
+      "dnum: expected a JSON tuple with an integer string coefficient",
+    );
+  }
+  assertDecimals(tuple[1]);
+  return [BigInt(tuple[0]), tuple[1]];
 }
 
 export function toParts(
@@ -166,6 +194,7 @@ export function toParts(
   whole: bigint, // always positive
   fraction: string | null,
 ] {
+  assertDnum(dnum);
   const [value, decimals] = dnum;
 
   // options.digits can also be passed directly as the second argument
