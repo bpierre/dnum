@@ -1,5 +1,12 @@
 import { describe, expect, it } from "bun:test";
-import { from } from "../src";
+import {
+  equalizeDecimals,
+  from,
+  fromJSON,
+  isDnum,
+  setDecimals,
+  toJSON,
+} from "../src";
 
 describe("scientific notation", () => {
   it.each([
@@ -31,6 +38,56 @@ describe("scientific notation", () => {
     expect(from("0e1000000")).toEqual([0n, 0]);
     for (const input of ["1e1000001", "1e-1000001", "1e99999999999999999999"]) {
       expect(() => from(input)).toThrow(RangeError);
+    }
+  });
+});
+
+describe("Dnum validation", () => {
+  it.each([-1, 0.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1])(
+    "rejects invalid scale %s at construction and before same-scale returns",
+    (scale) => {
+      const tuple = [10n, scale] as const;
+      expect(isDnum(tuple)).toBe(false);
+      expect(() => from(tuple)).toThrow();
+      expect(() => from("0e0", scale)).toThrow(RangeError);
+      expect(() => from("1.2", scale)).toThrow(RangeError);
+      expect(() => setDecimals(tuple, scale)).toThrow();
+      expect(() => setDecimals([10n, 0], scale)).toThrow(RangeError);
+      expect(() => equalizeDecimals([], scale)).toThrow(RangeError);
+      expect(() => toJSON(tuple)).toThrow();
+    },
+  );
+
+  it.each([
+    "\"12\"",
+    "{}",
+    "[\"1\"]",
+    "[\"1\",0,2]",
+    "[12,0]",
+    "[9007199254740993,0]",
+    "[\"\",0]",
+    "[\"1.2\",0]",
+    "[\"0xff\",0]",
+    "[\" 1\",0]",
+    "[\"1\",\"0\"]",
+    "[\"1\",null]",
+    "[\"1\",-1]",
+    "[\"1\",1.5]",
+    "[\"1\",9007199254740992]",
+  ])("rejects malformed wire data %s", (json) => {
+    expect(() => fromJSON(json)).toThrow();
+  });
+
+  it("preserves large signed coefficients and stored scale", () => {
+    for (
+      const value of [
+        0n,
+        900719925474099312345678900n,
+        -900719925474099312345678900n,
+      ]
+    ) {
+      const tuple = [value, 25] as const;
+      expect(fromJSON(toJSON(tuple))).toEqual(tuple);
     }
   });
 });

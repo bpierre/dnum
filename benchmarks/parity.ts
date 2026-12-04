@@ -7,7 +7,7 @@ let checks = 0;
 function check(
   label: string,
   call: (dn: typeof current) => unknown,
-  expected?: { result: unknown },
+  expected?: { result: unknown } | { error: string; message: string },
 ) {
   const outcome = (dn: typeof current) => {
     try {
@@ -101,7 +101,7 @@ for (const [a, b] of pairs) {
     }
   }
 }
-// Legacy behavior for unusual scale values and option objects also stays observable.
+// Invalid scales have explicit expectations. Signed zero keeps its legacy behavior.
 for (const decimals of [-1, -0.5, -0, 0.5, NaN, Infinity]) {
   for (
     const method of [
@@ -116,11 +116,19 @@ for (const decimals of [-1, -0.5, -0, 0.5, NaN, Infinity]) {
     check(
       `legacy scale/${method}`,
       (dn) => dn[method]([123n, decimals], [7n, 2]),
+      decimals === 0 ? undefined : {
+        error: "TypeError",
+        message: "dnum: expected a [bigint, nonnegative safe integer] tuple",
+      },
     );
     if (method !== "compare") {
       check(
         `legacy output/${method}`,
         (dn) => dn[method]([123n, 2], [7n, 1], decimals),
+        decimals === 0 ? undefined : {
+          error: "RangeError",
+          message: "dnum: decimals must be a nonnegative safe integer",
+        },
       );
     }
   }
