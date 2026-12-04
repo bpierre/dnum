@@ -30,11 +30,11 @@ bun add dnum
 
 ## Used by
 
-- Folo formats wallet balances at both display precision and full precision in its desktop app. [Balance component](https://github.com/RSSNext/Folo/blob/460e01a3046516df8f3999415382379c9ac71c79/apps/desktop/layer/renderer/src/modules/wallet/balance.tsx#L33)
-- Pyth Network uses dnum to return total and circulating PYTH supply in decimal units. [Staking API](https://github.com/pyth-network/pyth-crosschain/blob/511def93bb69c1c0835660effb3676c90233e1ab/apps/staking/src/app/api/v1/cmc/supply/route.ts#L49)
-- The Filecoin Synapse SDK formats balances with a configurable number of digits. [Balance formatter](https://github.com/FilOzone/synapse-sdk/blob/7a1875d1eef04ed92d1f34d954b3bba35643b821/packages/synapse-core/src/utils/format.ts#L3)
-- The Sequence Marketplace SDK calculates offer totals including royalties. [Offer pricing](https://github.com/0xsequence/marketplace-sdk/blob/9f1e467b5809142bdd2f241c962bb2c11cef6305/sdk/src/utils/price.ts#L134)
-- Liquity’s BOLD frontend serializes and restores decimal values in JSON. [JSON helpers](https://github.com/liquity/bold/blob/d262669ef3c4d37bf0544df3bb2624c07b8a5ee0/frontend/app/src/dnum-utils.ts#L45)
+[Folo](https://github.com/RSSNext/Folo/blob/460e01a3046516df8f3999415382379c9ac71c79/apps/desktop/layer/renderer/src/modules/wallet/balance.tsx#L33) ·
+[Pyth Network](https://github.com/pyth-network/pyth-crosschain/blob/511def93bb69c1c0835660effb3676c90233e1ab/apps/staking/src/app/api/v1/cmc/supply/route.ts#L49) ·
+[Filecoin Synapse SDK](https://github.com/FilOzone/synapse-sdk/blob/7a1875d1eef04ed92d1f34d954b3bba35643b821/packages/synapse-core/src/utils/format.ts#L3) ·
+[Sequence Marketplace SDK](https://github.com/0xsequence/marketplace-sdk/blob/9f1e467b5809142bdd2f241c962bb2c11cef6305/sdk/src/utils/price.ts#L134) ·
+[Liquity BOLD](https://github.com/liquity/bold/blob/d262669ef3c4d37bf0544df3bb2624c07b8a5ee0/frontend/app/src/dnum-utils.ts#L45)
 
 ## TL;DR
 
